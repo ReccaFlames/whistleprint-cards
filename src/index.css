@@ -1,5 +1,30 @@
+@font-face {
+  font-family: Nunito;
+  src: url('/assets/fonts/Nunito-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Nunito;
+  src: url('/assets/fonts/Nunito-Bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Caveat;
+  src: url('/assets/fonts/caveat-bold.woff') format('woff');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
-  font-family: ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: Nunito, system-ui, sans-serif;
+  font-size: 16px;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -9,7 +34,7 @@
   font-weight: 400;
   line-height: 1.5;
 
-  --handwriting: 'Comic Sans MS', 'Segoe Print', cursive;
+  --handwriting: Caveat, cursive;
 }
 
 * {
@@ -17,7 +42,6 @@
 }
 
 body {
-  min-width: 280px;
   min-height: 100vh;
   margin: 0;
 }

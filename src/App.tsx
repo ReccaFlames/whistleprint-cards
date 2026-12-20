@@ -4,6 +4,40 @@ import './App.css'
 
 const transitionFallbackMs = 600
 
+type MascotProps = {
+  className: string
+  mascotId: string
+}
+
+function Mascot({ className, mascotId }: MascotProps) {
+  return (
+    <img
+      className={className}
+      src={`/assets/mascots/${encodeURIComponent(mascotId)}.svg`}
+      alt=""
+      onError={(event) => {
+        const image = event.currentTarget
+        if (!image.src.endsWith('/default.svg')) {
+          image.src = '/assets/mascots/default.svg'
+        }
+      }}
+    />
+  )
+}
+
+function BrandLockup() {
+  return (
+    <div className="brand-lockup">
+      <img
+        className="brand-lockup__logo"
+        src="/assets/branding/whistleprint-logo.svg"
+        alt="Whistleprint"
+      />
+      <span className="brand-lockup__cards">Cards</span>
+    </div>
+  )
+}
+
 function App() {
   const [showRanking, setShowRanking] = useState(false)
   const [isTransitioning, setIsTransitioning] = useState(false)
@@ -12,6 +46,7 @@ function App() {
   const previousSide = useRef(showRanking)
   const frontAction = useRef<HTMLButtonElement>(null)
   const backAction = useRef<HTMLButtonElement>(null)
+  const winner = card.rankings.find((entry) => entry.rank === 1)
 
   const finishTransition = () => {
     if (!transitionLocked.current) return
@@ -90,14 +125,50 @@ function App() {
               aria-label="Podsumowanie"
               tabIndex={0}
             >
-              <header className="card__header">
-                <p className="card__eyebrow">
-                  {card.competition} · {card.season}
-                </p>
-                <p className="card__matchweek">Kolejka {card.matchweek}</p>
-                <h1 id="story-title" className="card__title">
-                  {card.title}
-                </h1>
+              <div className="card__masthead">
+                <BrandLockup />
+                <span className="card__week">
+                  Kolejka <strong>{card.matchweek}</strong>
+                </span>
+              </div>
+              <header className="card__story-header">
+                <div className="card__story-lead">
+                  <div className="card__story-title">
+                    <p className="card__eyebrow">
+                      {card.competition} · {card.season}
+                    </p>
+                    <h1 id="story-title" className="card__title">
+                      {card.title}
+                    </h1>
+                    <img
+                      className="card__underline"
+                      src="/assets/decorations/underline.svg"
+                      alt=""
+                    />
+                  </div>
+                  {winner && (
+                    <figure className="winner-art">
+                      <img
+                        className="winner-art__crown"
+                        src="/assets/decorations/crown.svg"
+                        alt=""
+                      />
+                      <img
+                        className="winner-art__rays"
+                        src="/assets/decorations/rays.svg"
+                        alt=""
+                      />
+                      <Mascot
+                        className="winner-art__mascot"
+                        mascotId={winner.mascotId}
+                      />
+                      <figcaption className="winner-art__caption">
+                        <span>{winner.name}</span>
+                        <strong>{winner.scorePct}%</strong>
+                      </figcaption>
+                    </figure>
+                  )}
+                </div>
               </header>
               <p className="card__summary">{card.summary}</p>
             </div>
@@ -109,7 +180,8 @@ function App() {
                 aria-disabled={isTransitioning}
                 onClick={() => flipTo(true)}
               >
-                Pokaż ranking
+                <img src="/assets/decorations/flip.svg" alt="" />
+                <span>Pokaż ranking</span>
               </button>
             </footer>
           </section>
@@ -126,18 +198,39 @@ function App() {
               aria-label="Ranking kolejki"
               tabIndex={0}
             >
-              <header className="card__header">
+              <div className="card__masthead">
+                <BrandLockup />
+                <span className="card__week">
+                  Kolejka <strong>{card.matchweek}</strong>
+                </span>
+              </div>
+              <header className="card__ranking-header">
                 <p className="card__eyebrow">
                   {card.competition} · {card.season}
                 </p>
-                <h1 id="ranking-title" className="card__title">
-                  Ranking
-                </h1>
+                <div className="card__ranking-title">
+                  <h1 id="ranking-title" className="card__title">
+                    Ranking
+                  </h1>
+                  <img
+                    className="card__trophy"
+                    src="/assets/decorations/cup.svg"
+                    alt=""
+                  />
+                </div>
               </header>
               <ol className="ranking-list">
                 {card.rankings.map((entry) => (
                   <li className="ranking-row" key={entry.id}>
-                    <span className="ranking-row__rank">{entry.rank}.</span>
+                    <span
+                      className={`ranking-row__rank ranking-row__rank--place-${entry.rank}`}
+                    >
+                      {entry.rank}
+                    </span>
+                    <Mascot
+                      className="ranking-row__mascot"
+                      mascotId={entry.mascotId}
+                    />
                     <span className="ranking-row__name">
                       {entry.name}
                       {entry.kind === 'human' && (
@@ -160,6 +253,10 @@ function App() {
                 <ul className="unranked-list" aria-label="Poza rankingiem">
                   {card.unranked.map((entry) => (
                     <li className="unranked-row" key={entry.id}>
+                      <Mascot
+                        className="unranked-row__mascot"
+                        mascotId={entry.mascotId}
+                      />
                       <span className="unranked-row__name">{entry.name}</span>
                       <span className="unranked-row__reason">
                         {entry.reason === 'no_picks'
@@ -179,7 +276,8 @@ function App() {
                 aria-disabled={isTransitioning}
                 onClick={() => flipTo(false)}
               >
-                Wróć do podsumowania
+                <img src="/assets/decorations/flip.svg" alt="" />
+                <span>Wróć do podsumowania</span>
               </button>
             </footer>
           </section>
