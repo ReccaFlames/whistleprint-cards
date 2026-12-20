@@ -13,11 +13,15 @@ A chat link opens the Mini App. The two sides rotate inside the viewer. Keep the
 
 ## Viewer sequence
 
-1. In Telegram, read `tgWebAppStartParam` or the SDK’s `start_param` as an untrusted routing hint. A regular browser can use `?card=` where permitted. Reject conflicting or malformed IDs, unknown leagues, invalid years and nonpositive rounds. Never accept arbitrary URLs or filesystem paths.
+1. In Telegram, read `tgWebAppStartParam` or the SDK’s `start_param` as an untrusted routing hint. A regular browser can use `?card=` where permitted. Reject conflicting or malformed IDs, unsupported leagues, invalid seasons and rounds outside the Premier League range. Never accept arbitrary URLs or filesystem paths.
 2. Start the loading state and call `ready()` when the viewer shell is ready. Request expansion if needed. Observe changes in stable height and safe-area insets. Keep the action clear of the host controls. Use the actual browser viewport if the SDK is absent.
-3. Load one approved card, validate the ID and schema, then render the front. A bad ID must never fall back to another week. On a network failure retain a working retry. Late responses for an earlier navigation must not overwrite the current edition.
+3. Load one approved card through the configured source, validate the ID and schema, then render the front. A bad ID must never fall back to another week or source. On a network failure retain a working retry. Late responses for an earlier navigation must not overwrite the current edition.
 4. For restricted cards, send the raw `initData` to the backend for verification using the documented Telegram procedure. Enforce freshness and an explicit allowlist or verified membership. Never trust `initDataUnsafe` to determine identity or permission. The bot token stays server-side.
 5. Check on Telegram iOS, Android and desktop. Test scrolling a long paragraph without a flip, returning to it, rotation and compact heights, a forwarded link, an invalid ID, a stale signed session and an unauthorized reader. Test plain Safari and Chromium separately if public.
+
+## Data access mode
+
+Production builds must set `VITE_CARD_ACCESS_MODE` to `public` or `restricted`. Public mode reads only `/published/{cardId}.json`; restricted mode reads only `/api/cards/{cardId}` and sends Telegram `initData` for server verification. An unset or unsupported mode fails closed. A failed or unauthorized restricted request never retries through the public path. Development mode reads only the checked-in matchweek 15 fixture.
 
 [Direct links](https://core.telegram.org/bots/webapps#direct-link-mini-apps) · [SDK fields and events](https://core.telegram.org/bots/webapps#initializing-mini-apps) · [Validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
 

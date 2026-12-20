@@ -1,3 +1,5 @@
+import { parseCardId } from './card-routing.ts'
+
 export type RankedEntry = {
   id: string
   name: string
@@ -230,17 +232,18 @@ export function validateCard(value: unknown): CardValidation {
   }
 
   const errors: string[] = []
+  const cardIdParts = parseCardId(value.cardId)
   if (!hasOnlyProperties(value, cardProperties)) {
     errors.push('Card data contains unsupported properties.')
   }
   if (value.schemaVersion !== 1) errors.push('Unsupported schema version.')
-  if (
-    typeof value.cardId !== 'string' ||
-    !/^[a-z][a-z0-9]{0,7}_[0-9]{4}_[0-9]{2}_mw[1-9][0-9]{0,2}$/.test(
-      value.cardId,
-    )
-  ) {
+  if (!cardIdParts) {
     errors.push('Card ID is invalid.')
+  } else if (
+    value.season !== cardIdParts.season ||
+    value.matchweek !== cardIdParts.matchweek
+  ) {
+    errors.push('Card metadata does not match the card ID.')
   }
   if (
     typeof value.revision !== 'number' ||

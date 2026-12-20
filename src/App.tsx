@@ -1,21 +1,33 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import importedCard from '../fixtures/matchweek-15.json'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   buildRankingPresentation,
   mascotAssetPath,
-  validateCard,
   type CardSnapshot,
   type RankedEntry,
   type UnrankedEntry,
 } from './card-model'
+import {
+  CardLoadError,
+  loadCardSnapshot,
+  resolveCardDataMode,
+  type CardDataMode,
+  type CardLoadFailure,
+} from './card-repository'
+import { resolveCardRoute } from './card-routing'
+import {
+  readTelegramInitData,
+  readTelegramStartParam,
+  useTelegramShell,
+} from './telegram-adapter'
 import './App.css'
 
 const transitionFallbackMs = 600
-const cardValidation = validateCard(importedCard)
-
-if (!cardValidation.ok) {
-  console.error('Card validation failed:', cardValidation.errors)
-}
 
 type MascotProps = {
   className: string
@@ -402,19 +414,191 @@ function CardReader({ card }: { card: CardSnapshot }) {
   )
 }
 
+type CardRequestState =
+  | { status: 'idle' }
+  | { status: 'loading'; cardId: string }
+  | { status: 'ready'; cardId: string; card: CardSnapshot }
+  | { status: 'error'; cardId: string; kind: CardLoadFailure }
+
+type StoredCardRequest = {
+  key: string
+  authorization: object
+  result: Extract<CardRequestState, { status: 'ready' | 'error' }>
+}
+
+function useCardRequest(
+  route: ReturnType<typeof resolveCardRoute>,
+  mode: CardDataMode,
+  initData: string | undefined,
+  retryCount: number,
+): CardRequestState {
+  const [request, setRequest] = useState<StoredCardRequest | null>(null)
+  const authorizationVersion = useMemo(
+    () => ({ hasInitData: initData !== undefined }),
+    [initData],
+  )
+  const requestKey =
+    route.status === 'ready'
+      ? JSON.stringify([
+          route.cardId,
+          route.source,
+          mode,
+          retryCount,
+        ])
+      : ''
+
+  useEffect(() => {
+    if (route.status !== 'ready') return
+
+    const controller = new AbortController()
+    let active = true
+    const { cardId } = route
+
+    void loadCardSnapshot(cardId, mode, controller.signal, initData)
+      .then((card) => {
+        if (active) {
+          setRequest({
+            key: requestKey,
+            authorization: authorizationVersion,
+            result: { status: 'ready', cardId, card },
+          })
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active || controller.signal.aborted) return
+
+        if (error instanceof CardLoadError) {
+          if (error.details) {
+            console.error('Card data failed validation:', error.details)
+          }
+          setRequest({
+            key: requestKey,
+            authorization: authorizationVersion,
+            result: { status: 'error', cardId, kind: error.kind },
+          })
+          return
+        }
+
+        console.error('Card request failed unexpectedly:', error)
+        setRequest({
+          key: requestKey,
+          authorization: authorizationVersion,
+          result: { status: 'error', cardId, kind: 'temporary' },
+        })
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [route, mode, initData, retryCount, requestKey, authorizationVersion])
+
+  if (route.status !== 'ready') return { status: 'idle' }
+  if (
+    !request ||
+    request.key !== requestKey ||
+    request.authorization !== authorizationVersion
+  ) {
+    return { status: 'loading', cardId: route.cardId }
+  }
+  return request.result
+}
+
+function RequestStatus({
+  loading,
+  message,
+  onRetry,
+}: {
+  loading: boolean
+  message: string
+  onRetry?: () => void
+}) {
+  return (
+    <main className="reader-page reader-page--state">
+      <section
+        className="card-error"
+        role={loading ? 'status' : 'alert'}
+        aria-live="polite"
+        aria-busy={loading}
+      >
+        <BrandLockup />
+        <h1>{loading ? 'Ładowanie karty' : 'Karta niedostępna'}</h1>
+        <p>{message}</p>
+        {onRetry && (
+          <button className="card__action" type="button" onClick={onRetry}>
+            Spróbuj ponownie
+          </button>
+        )}
+      </section>
+    </main>
+  )
+}
+
 function App() {
-  if (!cardValidation.ok) {
+  useTelegramShell()
+  const [search, setSearch] = useState(() => window.location.search)
+  const [retryCount, setRetryCount] = useState(0)
+  const [telegramStartParam] = useState(readTelegramStartParam)
+  const route = useMemo(
+    () => resolveCardRoute(search, telegramStartParam),
+    [search, telegramStartParam],
+  )
+  const mode = resolveCardDataMode(
+    import.meta.env.DEV,
+    import.meta.env.VITE_CARD_ACCESS_MODE,
+  )
+  const initData = readTelegramInitData()
+  const request = useCardRequest(route, mode, initData, retryCount)
+
+  useEffect(() => {
+    const updateSearch = () => setSearch(window.location.search)
+    window.addEventListener('popstate', updateSearch)
+    return () => window.removeEventListener('popstate', updateSearch)
+  }, [])
+
+  if (route.status === 'error') {
+    const messages = {
+      missing: 'Link nie zawiera identyfikatora karty.',
+      invalid: 'Identyfikator karty jest nieprawidłowy.',
+      conflict: 'Link wskazuje różne karty.',
+    }
+    return <RequestStatus loading={false} message={messages[route.reason]} />
+  }
+
+  const currentRequest = request.status === 'idle'
+    ? { status: 'loading' as const, cardId: route.cardId }
+    : request
+
+  if (currentRequest.status === 'ready') {
+    return <CardReader card={currentRequest.card} />
+  }
+
+  if (currentRequest.status === 'loading') {
     return (
-      <main className="reader-page">
-        <section className="card-error" role="alert">
-          <h1>Karta niedostępna</h1>
-          <p>Dane karty są nieprawidłowe.</p>
-        </section>
-      </main>
+      <RequestStatus loading message="Chwila, ładujemy podsumowanie kolejki." />
     )
   }
 
-  return <CardReader card={cardValidation.card} />
+  const message =
+    mode === 'unconfigured'
+      ? 'Widok kart nie jest skonfigurowany.'
+      : mode === 'restricted' && !initData
+        ? 'Ta karta wymaga autoryzacji w Telegramie.'
+        : currentRequest.kind === 'temporary'
+          ? 'Nie udało się połączyć. Sprawdź połączenie i spróbuj ponownie.'
+          : 'Nie można wyświetlić tej karty. Sprawdź link lub dostęp.'
+
+  return (
+    <RequestStatus
+      loading={false}
+      message={message}
+      onRetry={
+        currentRequest.kind === 'temporary'
+          ? () => setRetryCount((count) => count + 1)
+          : undefined
+      }
+    />
+  )
 }
 
 export default App

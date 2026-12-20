@@ -1,9 +1,13 @@
 .reader-page {
   min-height: 100svh;
+  min-height: var(--app-height, 100dvh);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  padding: 21px clamp(11px, 3.8vw, 44px);
+  padding:
+    calc(21px + env(safe-area-inset-top, 0px))
+    clamp(11px, 3.8vw, 44px)
+    calc(21px + env(safe-area-inset-bottom, 0px));
   background-color: #115b48;
   background-image:
     linear-gradient(rgb(17 91 72 / 72%), rgb(17 91 72 / 72%)),
@@ -17,7 +21,16 @@
   position: relative;
   isolation: isolate;
   width: min(100%, 546px);
-  height: min(820px, calc(100svh - 42px));
+  height: min(
+    820px,
+    max(
+      260px,
+      calc(
+        var(--app-height, 100dvh) - 42px - env(safe-area-inset-top, 0px) -
+          env(safe-area-inset-bottom, 0px)
+      )
+    )
+  );
   perspective: 1500px;
 }
 
@@ -112,6 +125,7 @@
 
 .card-error {
   width: min(100%, 546px);
+  box-sizing: border-box;
   padding: 28px;
   border: 2px solid #101a50;
   border-radius: 12px;
@@ -121,6 +135,10 @@
     0 6px 0 #fffdf5,
     0 9px 0 #101a50,
     0 13px 0 #d4e5ef;
+}
+
+.card-error .brand-lockup {
+  margin-bottom: 20px;
 }
 
 .card-error h1 {
@@ -133,6 +151,10 @@
 .card-error p {
   margin: 0;
   line-height: 1.6;
+}
+
+.card-error .card__action {
+  margin-top: 20px;
 }
 
 .card__scroll,

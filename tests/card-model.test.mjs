@@ -168,6 +168,14 @@ test('explicit ranks are preserved when displayed scores are equal', () => {
 })
 
 test('invalid IDs, rank sequences and a non-human Karol are rejected', () => {
+  const mismatchedWeek = structuredClone(week15)
+  mismatchedWeek.matchweek = 14
+  assert.equal(validateCard(mismatchedWeek).ok, false)
+
+  const mismatchedSeason = structuredClone(week15)
+  mismatchedSeason.season = '2025/26'
+  assert.equal(validateCard(mismatchedSeason).ok, false)
+
   const duplicate = structuredClone(week15)
   duplicate.unranked[0].id = 'karol'
   assert.equal(validateCard(duplicate).ok, false)
