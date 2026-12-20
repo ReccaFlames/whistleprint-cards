@@ -1,0 +1,14 @@
+.git
+.github
+.vscode
+.idea
+.DS_Store
+node_modules
+dist
+dist-ssr
+coverage
+docs
+*.local
+*.log
+.env
+.env.*
