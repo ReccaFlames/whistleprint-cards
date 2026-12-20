@@ -1,19 +1,42 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import card from '../fixtures/matchweek-15.json'
+import importedCard from '../fixtures/matchweek-15.json'
+import {
+  buildRankingPresentation,
+  mascotAssetPath,
+  validateCard,
+  type CardSnapshot,
+  type RankedEntry,
+  type UnrankedEntry,
+} from './card-model'
 import './App.css'
 
 const transitionFallbackMs = 600
+const cardValidation = validateCard(importedCard)
+
+if (!cardValidation.ok) {
+  console.error('Card validation failed:', cardValidation.errors)
+}
 
 type MascotProps = {
   className: string
   mascotId: string
 }
 
+type ParticipantNameProps = Pick<
+  RankedEntry | UnrankedEntry,
+  'kind' | 'name' | 'variant'
+>
+
+type PodiumSlotProps = {
+  entry: RankedEntry | null
+  position: 'left' | 'center' | 'right'
+}
+
 function Mascot({ className, mascotId }: MascotProps) {
   return (
     <img
       className={className}
-      src={`/assets/mascots/${encodeURIComponent(mascotId)}.svg`}
+      src={mascotAssetPath(mascotId)}
       alt=""
       onError={(event) => {
         const image = event.currentTarget
@@ -22,6 +45,20 @@ function Mascot({ className, mascotId }: MascotProps) {
         }
       }}
     />
+  )
+}
+
+function ParticipantName({ kind, name, variant }: ParticipantNameProps) {
+  return (
+    <span className="participant-name">
+      {name}
+      {kind === 'human' && (
+        <span className="participant-name__detail"> · człowiek</span>
+      )}
+      {variant && (
+        <span className="participant-name__detail"> · {variant}</span>
+      )}
+    </span>
   )
 }
 
@@ -38,7 +75,95 @@ function BrandLockup() {
   )
 }
 
-function App() {
+function PodiumSlot({ entry, position }: PodiumSlotProps) {
+  if (!entry) {
+    return (
+      <div
+        className={`podium__slot podium__slot--${position} podium__slot--empty`}
+        aria-hidden="true"
+      />
+    )
+  }
+
+  return (
+    <figure className={`podium__slot podium__slot--${position}`}>
+      <Mascot className="podium__mascot" mascotId={entry.mascotId} />
+      <figcaption className="podium__caption">
+        <ParticipantName
+          kind={entry.kind}
+          name={entry.name}
+          variant={entry.variant}
+        />
+        <span className="podium__score">{entry.scorePct}%</span>
+      </figcaption>
+      <div
+        className={`podium__stand podium__stand--place-${entry.rank}`}
+      >
+        <span>{entry.rank}</span>
+      </div>
+    </figure>
+  )
+}
+
+function RankingRow({ entry }: { entry: RankedEntry }) {
+  return (
+    <li className="ranking-row">
+      <span
+        className={`ranking-row__rank ranking-row__rank--place-${entry.rank}`}
+      >
+        {entry.rank}
+      </span>
+      <Mascot className="ranking-row__mascot" mascotId={entry.mascotId} />
+      <ParticipantName
+        kind={entry.kind}
+        name={entry.name}
+        variant={entry.variant}
+      />
+      <span className="ranking-row__score">{entry.scorePct}%</span>
+    </li>
+  )
+}
+
+function UnrankedList({ entries }: { entries: UnrankedEntry[] }) {
+  if (entries.length === 0) return null
+
+  return (
+    <ul className="unranked-list" aria-label="Poza rankingiem">
+      {entries.map((entry) => (
+        <li className="unranked-row" key={entry.id}>
+          <Mascot className="unranked-row__mascot" mascotId={entry.mascotId} />
+          <ParticipantName
+            kind={entry.kind}
+            name={entry.name}
+            variant={entry.variant}
+          />
+          <span className="unranked-row__reason">
+            {entry.reason === 'no_picks'
+              ? 'Bez typów'
+              : 'Brak kwalifikujących typów'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function RankingRemainder({ entries }: { entries: RankedEntry[] }) {
+  if (entries.length === 0) return null
+
+  return (
+    <section className="ranking-remainder" aria-label="Pozostali uczestnicy">
+      <h2 className="ranking-remainder__title">Pozostali</h2>
+      <ol className="ranking-list">
+        {entries.map((entry) => (
+          <RankingRow entry={entry} key={entry.id} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function CardReader({ card }: { card: CardSnapshot }) {
   const [showRanking, setShowRanking] = useState(false)
   const [isTransitioning, setIsTransitioning] = useState(false)
   const transitionLocked = useRef(false)
@@ -47,6 +172,7 @@ function App() {
   const frontAction = useRef<HTMLButtonElement>(null)
   const backAction = useRef<HTMLButtonElement>(null)
   const winner = card.rankings.find((entry) => entry.rank === 1)
+  const rankingPresentation = buildRankingPresentation(card.rankings)
 
   const finishTransition = () => {
     if (!transitionLocked.current) return
@@ -98,6 +224,8 @@ function App() {
       transitionFallbackMs,
     )
   }
+
+  const showEmptyResults = rankingPresentation.mode === 'empty'
 
   return (
     <main className="reader-page">
@@ -219,54 +347,41 @@ function App() {
                   />
                 </div>
               </header>
-              <ol className="ranking-list">
-                {card.rankings.map((entry) => (
-                  <li className="ranking-row" key={entry.id}>
-                    <span
-                      className={`ranking-row__rank ranking-row__rank--place-${entry.rank}`}
-                    >
-                      {entry.rank}
-                    </span>
-                    <Mascot
-                      className="ranking-row__mascot"
-                      mascotId={entry.mascotId}
-                    />
-                    <span className="ranking-row__name">
-                      {entry.name}
-                      {entry.kind === 'human' && (
-                        <span className="ranking-row__detail"> · człowiek</span>
-                      )}
-                      {entry.variant && (
-                        <span className="ranking-row__detail">
-                          {' '}
-                          · {entry.variant}
-                        </span>
-                      )}
-                    </span>
-                    <span className="ranking-row__score">
-                      {entry.scorePct}%
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              {card.unranked.length > 0 && (
-                <ul className="unranked-list" aria-label="Poza rankingiem">
-                  {card.unranked.map((entry) => (
-                    <li className="unranked-row" key={entry.id}>
-                      <Mascot
-                        className="unranked-row__mascot"
-                        mascotId={entry.mascotId}
+              {showEmptyResults ? (
+                <p className="empty-ranking" role="status">
+                  Brak wyników w tej kolejce
+                </p>
+              ) : (
+                <>
+                  {rankingPresentation.mode === 'podium' ? (
+                    <div className="podium" role="group" aria-label="Podium">
+                      <PodiumSlot
+                        entry={rankingPresentation.slots[0]}
+                        position="left"
                       />
-                      <span className="unranked-row__name">{entry.name}</span>
-                      <span className="unranked-row__reason">
-                        {entry.reason === 'no_picks'
-                          ? 'Bez typów'
-                          : 'Poza rankingiem'}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                      <PodiumSlot
+                        entry={rankingPresentation.slots[1]}
+                        position="center"
+                      />
+                      <PodiumSlot
+                        entry={rankingPresentation.slots[2]}
+                        position="right"
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <h2 className="medal-list__title">Medaliści</h2>
+                      <ol className="ranking-list ranking-list--medals">
+                        {rankingPresentation.medalists.map((entry) => (
+                          <RankingRow entry={entry} key={entry.id} />
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                  <RankingRemainder entries={rankingPresentation.remaining} />
+                </>
               )}
+              <UnrankedList entries={card.unranked} />
             </div>
             <footer className="card__footer">
               <button
@@ -285,6 +400,21 @@ function App() {
       </div>
     </main>
   )
+}
+
+function App() {
+  if (!cardValidation.ok) {
+    return (
+      <main className="reader-page">
+        <section className="card-error" role="alert">
+          <h1>Karta niedostępna</h1>
+          <p>Dane karty są nieprawidłowe.</p>
+        </section>
+      </main>
+    )
+  }
+
+  return <CardReader card={cardValidation.card} />
 }
 
 export default App
