@@ -25,6 +25,7 @@ import {
   readTelegramStartParam,
   useTelegramShell,
 } from './telegram-adapter'
+import EditorialApp from './EditorialApp'
 import './App.css'
 
 const transitionFallbackMs = 600
@@ -42,6 +43,11 @@ type ParticipantNameProps = Pick<
 type PodiumSlotProps = {
   entry: RankedEntry | null
   position: 'left' | 'center' | 'right'
+}
+
+type CardReaderProps = {
+  card: CardSnapshot
+  onRankingShown?: () => void
 }
 
 function Mascot({ className, mascotId }: MascotProps) {
@@ -175,7 +181,7 @@ function RankingRemainder({ entries }: { entries: RankedEntry[] }) {
   )
 }
 
-function CardReader({ card }: { card: CardSnapshot }) {
+function CardReader({ card, onRankingShown }: CardReaderProps) {
   const [showRanking, setShowRanking] = useState(false)
   const [isTransitioning, setIsTransitioning] = useState(false)
   const transitionLocked = useRef(false)
@@ -217,6 +223,7 @@ function CardReader({ card }: { card: CardSnapshot }) {
   const flipTo = (nextSide: boolean) => {
     if (transitionLocked.current || showRanking === nextSide) return
 
+    if (nextSide) onRankingShown?.()
     transitionLocked.current = true
     setIsTransitioning(true)
     setShowRanking(nextSide)
@@ -549,12 +556,26 @@ function App() {
   )
   const initData = readTelegramInitData()
   const request = useCardRequest(route, mode, initData, retryCount)
+  const isEditorialRoute =
+    window.location.pathname === '/editorial' ||
+    telegramStartParam === 'editorial'
 
   useEffect(() => {
     const updateSearch = () => setSearch(window.location.search)
     window.addEventListener('popstate', updateSearch)
     return () => window.removeEventListener('popstate', updateSearch)
   }, [])
+
+  if (isEditorialRoute) {
+    return (
+      <EditorialApp
+        initData={initData}
+        renderCard={(card, onRankingShown) => (
+          <CardReader card={card} onRankingShown={onRankingShown} />
+        )}
+      />
+    )
+  }
 
   if (route.status === 'error') {
     const messages = {

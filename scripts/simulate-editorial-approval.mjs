@@ -10,9 +10,12 @@ const card = JSON.parse(
   readFileSync(new URL('../fixtures/matchweek-15.json', import.meta.url), 'utf8'),
 )
 const store = new MemoryEditionStore([card])
-const workflow = new EditorialApprovalWorkflow(store, 'https://cards.example/')
+const workflow = new EditorialApprovalWorkflow(
+  store,
+  'https://t.me/example_bot/card?startapp={cardId}',
+)
 workflow.stageDraft(card)
-const preview = workflow.createPreview()
+const preview = workflow.createPreview(card.cardId)
 
 stdout.write('LOCAL SIMULATION ONLY — no files or messages are written.\n')
 stdout.write(`\n${preview.snapshot.title} · ${preview.snapshot.cardId}\n`)
@@ -40,7 +43,7 @@ try {
 if (answer.trim().toLowerCase() !== 'y') {
   stdout.write('No approval; the last-good edition remains unchanged.\n')
 } else {
-  const approval = workflow.approve(preview.previewId)
+  const approval = workflow.approve(card.cardId, preview.previewId)
   stdout.write(
     `Simulated approval: ${approval.snapshot.cardId} revision ${approval.snapshot.revision}.\n`,
   )

@@ -1,12 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import { validateCard, type CardSnapshot } from '../src/card-model.ts'
 
-// Models approval in memory; it is not a production publisher.
+// Storage is injected; MemoryEditionStore is only a local simulator.
 export type EditorialWorkflowErrorCode =
   | 'invalid_card'
-  | 'invalid_share_base'
+  | 'invalid_share_link_template'
   | 'no_draft'
   | 'stale_preview'
   | 'revision_conflict'
+  | 'revision_not_found'
   | 'invalid_revision'
 
 export class EditorialWorkflowError extends Error {
@@ -25,9 +27,25 @@ export class EditorialWorkflowError extends Error {
   }
 }
 
+export type StagedDraft = {
+  version: number
+  expectedRevision: number
+  previewId: string | null
+  snapshot: CardSnapshot
+}
+
 export interface EditionStore {
   read(cardId: string): CardSnapshot | null
-  publishAtomically(snapshot: CardSnapshot, expectedRevision: number): void
+  readDraft(cardId: string): StagedDraft | null
+  writeDraft(draft: StagedDraft): void
+  readRevision(cardId: string, revision: number): CardSnapshot | null
+  listRevisions(cardId: string): number[]
+  publishAtomically(
+    snapshot: CardSnapshot,
+    expectedRevision: number,
+    draftVersion: number,
+    previewId: string,
+  ): void
 }
 
 export type EditorialPreview = {
@@ -40,22 +58,18 @@ export type ApprovalResult = {
   shareLink: string
 }
 
-type StagedDraft = {
-  version: number
-  expectedRevision: number
-  snapshot: CardSnapshot
-}
-
-type PendingPreview = EditorialPreview & {
-  draftVersion: number
-  expectedRevision: number
-}
-
 function copyCard(snapshot: CardSnapshot): CardSnapshot {
   return {
     ...snapshot,
     rankings: snapshot.rankings.map((entry) => ({ ...entry })),
     unranked: snapshot.unranked.map((entry) => ({ ...entry })),
+  }
+}
+
+function copyDraft(draft: StagedDraft): StagedDraft {
+  return {
+    ...draft,
+    snapshot: copyCard(draft.snapshot),
   }
 }
 
@@ -72,6 +86,8 @@ function assertValidCard(value: unknown): asserts value is CardSnapshot {
 
 export class MemoryEditionStore implements EditionStore {
   private readonly editions = new Map<string, CardSnapshot>()
+  private readonly revisions = new Map<string, Map<number, CardSnapshot>>()
+  private readonly drafts = new Map<string, StagedDraft>()
 
   constructor(initialEditions: CardSnapshot[] = []) {
     for (const snapshot of initialEditions) {
@@ -83,6 +99,10 @@ export class MemoryEditionStore implements EditionStore {
         )
       }
       this.editions.set(snapshot.cardId, copyCard(snapshot))
+      this.revisions.set(
+        snapshot.cardId,
+        new Map([[snapshot.revision, copyCard(snapshot)]]),
+      )
     }
   }
 
@@ -91,7 +111,50 @@ export class MemoryEditionStore implements EditionStore {
     return snapshot ? copyCard(snapshot) : null
   }
 
-  publishAtomically(snapshot: CardSnapshot, expectedRevision: number): void {
+  readDraft(cardId: string): StagedDraft | null {
+    const draft = this.drafts.get(cardId)
+    if (
+      !draft ||
+      draft.expectedRevision !== (this.editions.get(cardId)?.revision ?? 0)
+    ) {
+      return null
+    }
+    return copyDraft(draft)
+  }
+
+  writeDraft(draft: StagedDraft): void {
+    assertValidCard(draft.snapshot)
+    const currentRevision =
+      this.editions.get(draft.snapshot.cardId)?.revision ?? 0
+    if (
+      currentRevision !== draft.expectedRevision ||
+      draft.snapshot.revision !== draft.expectedRevision + 1
+    ) {
+      throw new EditorialWorkflowError(
+        'revision_conflict',
+        'The last-good edition changed before the draft was saved.',
+      )
+    }
+    this.drafts.set(draft.snapshot.cardId, copyDraft(draft))
+  }
+
+  readRevision(cardId: string, revision: number): CardSnapshot | null {
+    const snapshot = this.revisions.get(cardId)?.get(revision)
+    return snapshot ? copyCard(snapshot) : null
+  }
+
+  listRevisions(cardId: string): number[] {
+    return [...(this.revisions.get(cardId)?.keys() ?? [])].sort(
+      (left, right) => left - right,
+    )
+  }
+
+  publishAtomically(
+    snapshot: CardSnapshot,
+    expectedRevision: number,
+    draftVersion: number,
+    previewId: string,
+  ): void {
     assertValidCard(snapshot)
     const currentRevision = this.editions.get(snapshot.cardId)?.revision ?? 0
     if (currentRevision !== expectedRevision) {
@@ -106,88 +169,12 @@ export class MemoryEditionStore implements EditionStore {
         'Published revision must increment the expected revision by one.',
       )
     }
-    this.editions.set(snapshot.cardId, copyCard(snapshot))
-  }
-}
-
-export class EditorialApprovalWorkflow {
-  private draft: StagedDraft | null = null
-  private pendingPreview: PendingPreview | null = null
-  private draftVersion = 0
-  private previewSequence = 0
-  private readonly store: EditionStore
-  private readonly shareBaseUrl: URL
-
-  constructor(
-    store: EditionStore,
-    shareBaseUrl: string,
-  ) {
-    const url = new URL(shareBaseUrl)
+    const draft = this.readDraft(snapshot.cardId)
     if (
-      (url.protocol !== 'https:' && url.protocol !== 'http:') ||
-      url.username.length > 0 ||
-      url.password.length > 0 ||
-      url.search.length > 0 ||
-      url.hash.length > 0
-    ) {
-      throw new EditorialWorkflowError(
-        'invalid_share_base',
-        'Share base must be an HTTP(S) URL without credentials or query data.',
-      )
-    }
-    this.store = store
-    this.shareBaseUrl = url
-  }
-
-  stageDraft(candidate: CardSnapshot): CardSnapshot {
-    assertValidCard(candidate)
-
-    const lastGood = this.store.read(candidate.cardId)
-    const expectedRevision = lastGood?.revision ?? 0
-    const snapshot = copyCard({
-      ...candidate,
-      revision: expectedRevision + 1,
-    })
-    assertValidCard(snapshot)
-
-    this.draftVersion += 1
-    this.draft = {
-      version: this.draftVersion,
-      expectedRevision,
-      snapshot,
-    }
-    this.pendingPreview = null
-    return copyCard(snapshot)
-  }
-
-  createPreview(): EditorialPreview {
-    if (!this.draft) {
-      throw new EditorialWorkflowError('no_draft', 'There is no draft to review.')
-    }
-
-    const previewId = `preview-${this.draft.version}-${++this.previewSequence}`
-    const preview = {
-      previewId,
-      draftVersion: this.draft.version,
-      expectedRevision: this.draft.expectedRevision,
-      snapshot: copyCard(this.draft.snapshot),
-    }
-    this.pendingPreview = preview
-
-    return {
-      previewId,
-      snapshot: copyCard(preview.snapshot),
-    }
-  }
-
-  approve(previewId: string): ApprovalResult {
-    const preview = this.pendingPreview
-    const draft = this.draft
-    if (
-      !preview ||
       !draft ||
-      preview.previewId !== previewId ||
-      preview.draftVersion !== draft.version
+      draft.version !== draftVersion ||
+      draft.previewId !== previewId ||
+      JSON.stringify(draft.snapshot) !== JSON.stringify(snapshot)
     ) {
       throw new EditorialWorkflowError(
         'stale_preview',
@@ -195,30 +182,140 @@ export class EditorialApprovalWorkflow {
       )
     }
 
-    const shareUrl = new URL(this.shareBaseUrl)
-    shareUrl.searchParams.set('card', preview.snapshot.cardId)
-    const shareLink = shareUrl.toString()
-    try {
-      this.store.publishAtomically(
-        copyCard(preview.snapshot),
-        preview.expectedRevision,
+    const history = this.revisions.get(snapshot.cardId) ?? new Map()
+    if (history.has(snapshot.revision)) {
+      throw new EditorialWorkflowError(
+        'revision_conflict',
+        'The approved revision already exists.',
       )
-    } catch (error) {
-      if (
-        error instanceof EditorialWorkflowError &&
-        error.code === 'revision_conflict'
-      ) {
-        this.pendingPreview = null
-        this.draft = null
-      }
-      throw error
+    }
+    history.set(snapshot.revision, copyCard(snapshot))
+    this.revisions.set(snapshot.cardId, history)
+    this.editions.set(snapshot.cardId, copyCard(snapshot))
+  }
+}
+
+export class EditorialApprovalWorkflow {
+  private readonly store: EditionStore
+  private readonly shareUrlTemplate: string
+
+  constructor(
+    store: EditionStore,
+    shareUrlTemplate: string,
+  ) {
+    const placeholderValue = 'whistleprint_card_placeholder'
+    const placeholders = shareUrlTemplate.match(/\{cardId\}/g) ?? []
+    let url: URL
+    try {
+      url = new URL(shareUrlTemplate.replace('{cardId}', placeholderValue))
+    } catch {
+      throw new EditorialWorkflowError(
+        'invalid_share_link_template',
+        'Share link must be a Telegram Mini App URL template.',
+      )
+    }
+    if (
+      placeholders.length !== 1 ||
+      url.protocol !== 'https:' ||
+      url.hostname !== 't.me' ||
+      url.username.length > 0 ||
+      url.password.length > 0 ||
+      url.hash.length > 0 ||
+      url.searchParams.getAll('startapp').length !== 1 ||
+      url.searchParams.get('startapp') !== placeholderValue
+    ) {
+      throw new EditorialWorkflowError(
+        'invalid_share_link_template',
+        'Share link must be a Telegram Mini App URL with one {cardId} startapp parameter.',
+      )
+    }
+    this.store = store
+    this.shareUrlTemplate = shareUrlTemplate
+  }
+
+  stageDraft(candidate: unknown): CardSnapshot {
+    assertValidCard(candidate)
+
+    const lastGood = this.store.read(candidate.cardId)
+    const expectedRevision = lastGood?.revision ?? 0
+    const existingDraft = this.store.readDraft(candidate.cardId)
+    const snapshot = copyCard({
+      ...candidate,
+      revision: expectedRevision + 1,
+    })
+    assertValidCard(snapshot)
+
+    this.store.writeDraft({
+      version: (existingDraft?.version ?? 0) + 1,
+      expectedRevision,
+      previewId: null,
+      snapshot,
+    })
+    return copyCard(snapshot)
+  }
+
+  createPreview(cardId: string): EditorialPreview {
+    const draft = this.store.readDraft(cardId)
+    if (!draft) {
+      throw new EditorialWorkflowError('no_draft', 'There is no draft to review.')
     }
 
-    this.pendingPreview = null
-    this.draft = null
+    const previewId = `preview-${randomUUID()}`
+    this.store.writeDraft({ ...draft, previewId })
+
     return {
-      snapshot: copyCard(preview.snapshot),
+      previewId,
+      snapshot: copyCard(draft.snapshot),
+    }
+  }
+
+  approve(cardId: string, previewId: string): ApprovalResult {
+    const draft = this.store.readDraft(cardId)
+    if (!draft || draft.previewId !== previewId) {
+      throw new EditorialWorkflowError(
+        'stale_preview',
+        'Approval requires the current, unchanged preview.',
+      )
+    }
+
+    const shareLink = new URL(
+      this.shareUrlTemplate.replace(
+        '{cardId}',
+        encodeURIComponent(draft.snapshot.cardId),
+      ),
+    ).toString()
+    this.store.publishAtomically(
+      copyCard(draft.snapshot),
+      draft.expectedRevision,
+      draft.version,
+      previewId,
+    )
+    return {
+      snapshot: copyCard(draft.snapshot),
       shareLink,
     }
+  }
+
+  restoreRevision(cardId: string, revision: number): CardSnapshot {
+    const snapshot = this.store.readRevision(cardId, revision)
+    if (!snapshot) {
+      throw new EditorialWorkflowError(
+        'revision_not_found',
+        'The requested approved revision does not exist.',
+      )
+    }
+    return this.stageDraft(snapshot)
+  }
+
+  readCurrent(cardId: string): CardSnapshot | null {
+    return this.store.read(cardId)
+  }
+
+  readDraft(cardId: string): CardSnapshot | null {
+    return this.store.readDraft(cardId)?.snapshot ?? null
+  }
+
+  listRevisions(cardId: string): number[] {
+    return this.store.listRevisions(cardId)
   }
 }

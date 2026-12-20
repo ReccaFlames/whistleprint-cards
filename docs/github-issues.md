@@ -103,7 +103,7 @@ Offer a private preview and a deliberate owner action. Keep the story manual and
 
 **Review material**
 
-[architecture.md](../docs/architecture.md) · [editorial-review.md](../docs/editorial-review.md)
+[architecture.md](../docs/architecture.md) · [editorial-review.md](../docs/editorial-review.md) · [editorial-approval.md](../docs/editorial-approval.md)
 
 **Acceptance**
 

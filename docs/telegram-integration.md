@@ -7,6 +7,7 @@ Configure an HTTPS viewer at `https://cards.whistleprint.dev/`. Register a named
 | Context | Example |
 | --- | --- |
 | Telegram group | `https://t.me/YourBotName/card?startapp=pl_2026_27_mw15` |
+| Owner editorial UI | `https://t.me/YourBotName/card?startapp=editorial` |
 | Normal browser for a public card | `https://cards.whistleprint.dev/?card=pl_2026_27_mw15` |
 
 A chat link opens the Mini App. The two sides rotate inside the viewer. Keep the teaser and act of sharing with the author. A regular forwarded link can travel beyond the group.
@@ -29,7 +30,13 @@ Production builds must set `VITE_CARD_ACCESS_MODE` to `public` or `restricted`. 
 
 The membership adapter calls [`getChatMember`](https://core.telegram.org/bots/api/methods/getchatmember) for the configured group on each read and does not cache membership. Telegram only guarantees this method for other users when the bot is an administrator in that chat. Keep the bot token and group ID in server-only configuration, never in `VITE_*` variables or the client build. Bot API, timeout, and malformed-response errors fail closed.
 
-Start the API-only server with `npm run start:server`. It requires `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_ID`, `TELEGRAM_INIT_DATA_MAX_AGE_SECONDS`, and `CARDS_APPROVED_DIR`; `CARDS_SERVER_HOST` defaults to `127.0.0.1` and `CARDS_SERVER_PORT` to `3000`. The approved directory must already exist and must be outside the Vite `public/` and `dist/` paths. It contains only current approved snapshots named `{cardId}.json`. This server handles the API only and does not serve the viewer or static files.
+Start the API-only server with `npm run start:server`. It requires `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_ID`, `TELEGRAM_OWNER_ID`, `TELEGRAM_INIT_DATA_MAX_AGE_SECONDS`, `CARDS_DATA_DIR`, and `CARDS_TELEGRAM_SHARE_URL_TEMPLATE`; `CARDS_SERVER_HOST` defaults to `127.0.0.1` and `CARDS_SERVER_PORT` to `3000`.
+
+`TELEGRAM_OWNER_ID` is the owner's numeric Telegram user ID, not a secret. The editorial routes verify fresh signed `initData` and compare that ID on every request. Being a group member does not grant editorial access. Open the registered Mini App with `startapp=editorial` to use the private editor; a normal browser without Telegram `initData` is denied.
+
+`CARDS_DATA_DIR` must already exist, be private to the server user (mode `0700`), and be outside the application directory, including Vite `public/` and `dist/`. The store creates private `drafts/`, `editions/` and `locks/` subdirectories. Drafts are stored under `drafts/{cardId}.json`; immutable approved snapshots are under `editions/{cardId}/revisions/{revision}.json`; `editions/{cardId}/current.json` is the atomically replaced pointer. The reader follows only that pointer and never reads a draft or legacy flat-file fallback. Run a single API server process against this local filesystem store.
+
+`CARDS_TELEGRAM_SHARE_URL_TEMPLATE` must be an HTTPS `t.me` Mini App URL with exactly one `{cardId}` placeholder in its `startapp` parameter (for example `https://t.me/YourBotName/card?startapp={cardId}`). This ensures the returned link opens the group-restricted card inside Telegram rather than a browser path without `initData`. The API server handles only API requests and does not serve the viewer or static files. The editorial UI accepts only a validated `CardSnapshot`; it does not fetch a spreadsheet or make the week 15 fixture production-ready.
 
 [Direct links](https://core.telegram.org/bots/webapps#direct-link-mini-apps) · [SDK fields and events](https://core.telegram.org/bots/webapps#initializing-mini-apps) · [Validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
 

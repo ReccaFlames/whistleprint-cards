@@ -83,3 +83,31 @@ test('returns a generic no-store 500 and reports unexpected handler failures', a
 
   assert.equal(failureCount, 1)
 })
+
+test('passes bounded request bodies to handlers and rejects oversized bodies', async () => {
+  const server = createCardAccessServer(async (request) => {
+    return new Response(await request.text())
+  }, () => {
+    assert.fail('Unexpected HTTP handler failure.')
+  })
+
+  await withServer(server, async (origin) => {
+    const accepted = await fetch(`${origin}/api/editorial/drafts`, {
+      method: 'PUT',
+      body: '{"summary":"synthetic"}',
+    })
+    assert.equal(accepted.status, 200)
+    assert.equal(await accepted.text(), '{"summary":"synthetic"}')
+
+    const tooLarge = await fetch(`${origin}/api/editorial/drafts`, {
+      method: 'PUT',
+      body: 'x'.repeat(1_000_001),
+    })
+    assert.equal(tooLarge.status, 413)
+    assert.deepEqual(await tooLarge.json(), { error: 'request_too_large' })
+    assert.equal(
+      tooLarge.headers.get('Cache-Control'),
+      'no-store, private',
+    )
+  })
+})

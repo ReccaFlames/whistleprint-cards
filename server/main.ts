@@ -1,6 +1,8 @@
 import { createCardAccess, createCardAccessHandler } from './card-access.ts'
-import { createApprovedCardFileReader } from './approved-card-store.ts'
+import { createEditorialHandler } from './editorial-access.ts'
+import { createFileEditionStore } from './editorial-store.ts'
 import { createCardAccessServer } from './http-server.ts'
+import { EditorialApprovalWorkflow } from '../tools/editorial-approval.ts'
 import {
   createTelegramInitDataVerifier,
   createTelegramMembershipAdapter,
@@ -26,7 +28,11 @@ function positiveInteger(name: string, value: string): number {
 
 const botToken = requiredEnvironmentVariable('TELEGRAM_BOT_TOKEN')
 const groupId = requiredEnvironmentVariable('TELEGRAM_GROUP_ID')
-const approvedDirectory = requiredEnvironmentVariable('CARDS_APPROVED_DIR')
+const ownerId = requiredEnvironmentVariable('TELEGRAM_OWNER_ID')
+const dataDirectory = requiredEnvironmentVariable('CARDS_DATA_DIR')
+const shareUrlTemplate = requiredEnvironmentVariable(
+  'CARDS_TELEGRAM_SHARE_URL_TEMPLATE',
+)
 const maxAgeSeconds = positiveInteger(
   'TELEGRAM_INIT_DATA_MAX_AGE_SECONDS',
   requiredEnvironmentVariable('TELEGRAM_INIT_DATA_MAX_AGE_SECONDS'),
@@ -36,22 +42,38 @@ const port = process.env.CARDS_SERVER_PORT
   : 3000
 const host = process.env.CARDS_SERVER_HOST || '127.0.0.1'
 
+const verifyInitData = createTelegramInitDataVerifier({
+  botToken,
+  maxAgeSeconds,
+})
+const editionStore = createFileEditionStore(dataDirectory)
 const access = createCardAccess({
-  verifyInitData: createTelegramInitDataVerifier({
-    botToken,
-    maxAgeSeconds,
-  }),
+  verifyInitData,
   getGroupMembership: createTelegramMembershipAdapter({
     botToken,
     groupId,
   }),
-  readCurrentApprovedCard: createApprovedCardFileReader(approvedDirectory),
+  readCurrentApprovedCard: async (cardId) => editionStore.read(cardId),
   reportOperationalFailure: (operation) => {
     console.error(`Card access operation failed: ${operation}`)
   },
 })
+const editorial = createEditorialHandler({
+  verifyInitData,
+  ownerId,
+  workflow: new EditorialApprovalWorkflow(editionStore, shareUrlTemplate),
+  reportOperationalFailure: (operation) => {
+    console.error(`Editorial operation failed: ${operation}`)
+  },
+})
+const cardHandler = createCardAccessHandler(access)
 const server = createCardAccessServer(
-  createCardAccessHandler(access),
+  async (request) => {
+    if (new URL(request.url).pathname.startsWith('/api/editorial/')) {
+      return editorial(request)
+    }
+    return cardHandler(request)
+  },
   () => console.error('Card HTTP handler failed.'),
 )
 
