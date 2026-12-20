@@ -15,6 +15,8 @@ The viewer image is an unprivileged Nginx container listening on port `8080`. It
 
 The Nginx configuration proxies `/api/` to `cards-api:3000` while preserving the path. Give the API container the internal DNS name `cards-api` on the viewer's private network, and ensure that name resolves before starting or reloading the viewer. Do not publish or attach the API port to public ingress. The API image binds to `0.0.0.0:3000` inside its container; `EXPOSE` does not publish that port.
 
+Run `npm run smoke:containers` to build both images and exercise this route locally. The check uses dummy Telegram settings, an isolated Docker network and a temporary named volume; it verifies the API is not host-published and that a draft survives API container replacement. It removes its named test resources when it exits. It does not contact Telegram or deploy to the Homelab.
+
 ## API configuration and storage
 
 Inject the required server settings through the Homelab repository's private runtime configuration, never a build argument or image layer:
