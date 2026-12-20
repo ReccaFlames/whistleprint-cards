@@ -1,0 +1,108 @@
+{
+  "contestants": [
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "kind": "model",
+      "mascotId": "deepseek",
+      "slots": [
+        "deepseek"
+      ]
+    },
+    {
+      "id": "karol",
+      "name": "Karol",
+      "kind": "human",
+      "mascotId": "karol",
+      "slots": [
+        "karol_ai"
+      ]
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "kind": "model",
+      "mascotId": "chatgpt",
+      "versions": [
+        {
+          "name": "SOL",
+          "status": "historical",
+          "slots": [
+            "chatgpt_sol"
+          ]
+        },
+        {
+          "name": "Astra Max",
+          "status": "current",
+          "slots": [
+            "chatgpt_astra_a",
+            "chatgpt_astra_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "kind": "model",
+      "mascotId": "gemini",
+      "slots": [
+        "gemini"
+      ]
+    },
+    {
+      "id": "sakana",
+      "name": "Sakana",
+      "kind": "model",
+      "mascotId": "sakana",
+      "slots": [
+        "sakana"
+      ]
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "kind": "model",
+      "mascotId": "mistral",
+      "slots": [
+        "mistral"
+      ]
+    },
+    {
+      "id": "qwen",
+      "name": "Qwen",
+      "kind": "model",
+      "mascotId": "qwen",
+      "slots": [
+        "qwen"
+      ]
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "kind": "model",
+      "mascotId": "grok",
+      "slots": [
+        "grok"
+      ]
+    },
+    {
+      "id": "bielik",
+      "name": "Bielik",
+      "kind": "model",
+      "mascotId": "bielik",
+      "slots": [
+        "bielik"
+      ]
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi",
+      "kind": "model",
+      "mascotId": "kimi",
+      "slots": [
+        "kimi"
+      ]
+    }
+  ]
+}

@@ -1,121 +1,191 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import card from '../fixtures/matchweek-15.json'
 import './App.css'
 
+const transitionFallbackMs = 600
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [showRanking, setShowRanking] = useState(false)
+  const [isTransitioning, setIsTransitioning] = useState(false)
+  const transitionLocked = useRef(false)
+  const transitionTimer = useRef<number | null>(null)
+  const previousSide = useRef(showRanking)
+  const frontAction = useRef<HTMLButtonElement>(null)
+  const backAction = useRef<HTMLButtonElement>(null)
+
+  const finishTransition = () => {
+    if (!transitionLocked.current) return
+
+    transitionLocked.current = false
+    if (transitionTimer.current !== null) {
+      window.clearTimeout(transitionTimer.current)
+      transitionTimer.current = null
+    }
+    setIsTransitioning(false)
+  }
+
+  useLayoutEffect(() => {
+    if (previousSide.current === showRanking) return
+
+    previousSide.current = showRanking
+    const action = showRanking ? backAction.current : frontAction.current
+    action?.focus({ preventScroll: true })
+  }, [showRanking])
+
+  useEffect(
+    () => () => {
+      if (transitionTimer.current !== null) {
+        window.clearTimeout(transitionTimer.current)
+      }
+    },
+    [],
+  )
+
+  const flipTo = (nextSide: boolean) => {
+    if (transitionLocked.current || showRanking === nextSide) return
+
+    transitionLocked.current = true
+    setIsTransitioning(true)
+    setShowRanking(nextSide)
+
+    const reducedMotion =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const supports3d =
+      window.CSS?.supports?.('transform-style', 'preserve-3d') ?? false
+
+    if (reducedMotion || !supports3d) {
+      finishTransition()
+      return
+    }
+
+    transitionTimer.current = window.setTimeout(
+      finishTransition,
+      transitionFallbackMs,
+    )
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+    <main className="reader-page">
+      <div className="card-stage" aria-busy={isTransitioning}>
+        <div
+          className={`card${showRanking ? ' card--ranking' : ''}`}
+          onTransitionEnd={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              event.propertyName === 'transform'
+            ) {
+              finishTransition()
+            }
+          }}
         >
-          Count is {count}
-        </button>
-      </section>
+          <section
+            className="card__face card__face--story"
+            aria-labelledby="story-title"
+            aria-hidden={showRanking}
+            inert={showRanking}
+          >
+            <div
+              className="card__scroll"
+              role="region"
+              aria-label="Podsumowanie"
+              tabIndex={0}
+            >
+              <header className="card__header">
+                <p className="card__eyebrow">
+                  {card.competition} · {card.season}
+                </p>
+                <p className="card__matchweek">Kolejka {card.matchweek}</p>
+                <h1 id="story-title" className="card__title">
+                  {card.title}
+                </h1>
+              </header>
+              <p className="card__summary">{card.summary}</p>
+            </div>
+            <footer className="card__footer">
+              <button
+                ref={frontAction}
+                className="card__action"
+                type="button"
+                aria-disabled={isTransitioning}
+                onClick={() => flipTo(true)}
+              >
+                Pokaż ranking
+              </button>
+            </footer>
+          </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <section
+            className="card__face card__face--ranking"
+            aria-labelledby="ranking-title"
+            aria-hidden={!showRanking}
+            inert={!showRanking}
+          >
+            <div
+              className="card__scroll card__scroll--ranking"
+              role="region"
+              aria-label="Ranking kolejki"
+              tabIndex={0}
+            >
+              <header className="card__header">
+                <p className="card__eyebrow">
+                  {card.competition} · {card.season}
+                </p>
+                <h1 id="ranking-title" className="card__title">
+                  Ranking
+                </h1>
+              </header>
+              <ol className="ranking-list">
+                {card.rankings.map((entry) => (
+                  <li className="ranking-row" key={entry.id}>
+                    <span className="ranking-row__rank">{entry.rank}.</span>
+                    <span className="ranking-row__name">
+                      {entry.name}
+                      {entry.kind === 'human' && (
+                        <span className="ranking-row__detail"> · człowiek</span>
+                      )}
+                      {entry.variant && (
+                        <span className="ranking-row__detail">
+                          {' '}
+                          · {entry.variant}
+                        </span>
+                      )}
+                    </span>
+                    <span className="ranking-row__score">
+                      {entry.scorePct}%
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {card.unranked.length > 0 && (
+                <ul className="unranked-list" aria-label="Poza rankingiem">
+                  {card.unranked.map((entry) => (
+                    <li className="unranked-row" key={entry.id}>
+                      <span className="unranked-row__name">{entry.name}</span>
+                      <span className="unranked-row__reason">
+                        {entry.reason === 'no_picks'
+                          ? 'Bez typów'
+                          : 'Poza rankingiem'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <footer className="card__footer">
+              <button
+                ref={backAction}
+                className="card__action"
+                type="button"
+                aria-disabled={isTransitioning}
+                onClick={() => flipTo(false)}
+              >
+                Wróć do podsumowania
+              </button>
+            </footer>
+          </section>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      </div>
+    </main>
   )
 }
 

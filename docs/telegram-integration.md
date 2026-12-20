@@ -1,0 +1,26 @@
+# Telegram launch and browser fallback
+
+## Named Mini App
+
+Configure an HTTPS viewer at `https://cards.whistleprint.dev/`. Register a named Mini App in BotFather with the short name `card` if available. Substitute the actual bot and registered short name. The links below are templates.
+
+| Context | Example |
+| --- | --- |
+| Telegram group | `https://t.me/YourBotName/card?startapp=pl_2026_27_mw15` |
+| Normal browser for a public card | `https://cards.whistleprint.dev/?card=pl_2026_27_mw15` |
+
+A chat link opens the Mini App. The two sides rotate inside the viewer. Keep the teaser and act of sharing with the author. A regular forwarded link can travel beyond the group.
+
+## Viewer sequence
+
+1. In Telegram, read `tgWebAppStartParam` or the SDK’s `start_param` as an untrusted routing hint. A regular browser can use `?card=` where permitted. Reject conflicting or malformed IDs, unknown leagues, invalid years and nonpositive rounds. Never accept arbitrary URLs or filesystem paths.
+2. Start the loading state and call `ready()` when the viewer shell is ready. Request expansion if needed. Observe changes in stable height and safe-area insets. Keep the action clear of the host controls. Use the actual browser viewport if the SDK is absent.
+3. Load one approved card, validate the ID and schema, then render the front. A bad ID must never fall back to another week. On a network failure retain a working retry. Late responses for an earlier navigation must not overwrite the current edition.
+4. For restricted cards, send the raw `initData` to the backend for verification using the documented Telegram procedure. Enforce freshness and an explicit allowlist or verified membership. Never trust `initDataUnsafe` to determine identity or permission. The bot token stays server-side.
+5. Check on Telegram iOS, Android and desktop. Test scrolling a long paragraph without a flip, returning to it, rotation and compact heights, a forwarded link, an invalid ID, a stale signed session and an unauthorized reader. Test plain Safari and Chromium separately if public.
+
+[Direct links](https://core.telegram.org/bots/webapps#direct-link-mini-apps) · [SDK fields and events](https://core.telegram.org/bots/webapps#initializing-mini-apps) · [Validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
+
+The included icon and banner are source designs for the owner. This package registers no bot and sends no messages.
+
+[Phone layout illustration](../design/telegram-preview.png) shows an example of the space left by host controls. The app renders only the green pitch and paper. Keep the system bar, browser title and phone frame out of the viewer.

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "cardId": "pl_2026_27_mw15",
+  "revision": 1,
+  "competition": "Premier League",
+  "season": "2026/27",
+  "matchweek": 15,
+  "title": "Setka i klops!",
+  "summary": "Cóż to była za kolejka z niesamowicie wysokimi wynikami. Zwycięzcą tego weekendu został DeepSeek. Reprezentant Chin wpisał się jako 4 zawodnik na liście 100% robiąc skok z 40%. Drugie miejsce jak najczęściej się zdarza dla Karola i Chata GPT z 75%. Karol miałby lepszy rezultat gdyby przestał obstawiać Man City, który nie zawsze, ale bardzo często jedyne co mu przynosi to zawód, spalony kupon i złamane serce. Gemini w tym tygodniu z czwartym miejscem z 63%. Nie jest tak źle zwłaszcza że poprzedni tydzień miał dużo słabszy. Kolejna Sakana która 2 tydzień osiaga 60%. Jak na świeży model jest to bardzo imponujące i dzięki temu w generalce wskoczyła już na 3 miejsce. Dwa kolejne miejsca z równym wynikiem 56% zdobyły Mistral i Qwen. Mimo że mieli różne strategie Mistral głownie typował BTTS i gole a Qwen bezpośrednie wyniki to rezultat wyszedł identyczny. Ostatnie miejsce jak zawsze dla Groka tym razem osiągającego po raz drugi swój życiowy rekord 50%. Zastanawiacie się co z Bielikiem? Otóż ptaszysko stchórzyło. Próbowałem go zmuszać do zrobienia jakiegokolwiek betu ale uparcie twierdził że to nie jest kolejka dla niego. Jak widać po pozostałych modelach nie miał racji bo mógł osiągnąc solidny wynik któ®y by go pociągnął w góre w notowaniach, a tak klops.",
+  "metric": "hit_rate",
+  "scorePrecision": "displayed_whole_percent",
+  "rankings": [
+    {
+      "rank": 1,
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "mascotId": "deepseek",
+      "kind": "model",
+      "scorePct": 100
+    },
+    {
+      "rank": 2,
+      "id": "karol",
+      "name": "Karol",
+      "mascotId": "karol",
+      "kind": "human",
+      "scorePct": 75
+    },
+    {
+      "rank": 2,
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "mascotId": "chatgpt",
+      "kind": "model",
+      "variant": "Astra Max",
+      "scorePct": 75
+    },
+    {
+      "rank": 4,
+      "id": "gemini",
+      "name": "Gemini",
+      "mascotId": "gemini",
+      "kind": "model",
+      "scorePct": 63
+    },
+    {
+      "rank": 5,
+      "id": "sakana",
+      "name": "Sakana",
+      "mascotId": "sakana",
+      "kind": "model",
+      "scorePct": 60
+    },
+    {
+      "rank": 6,
+      "id": "mistral",
+      "name": "Mistral",
+      "mascotId": "mistral",
+      "kind": "model",
+      "scorePct": 56
+    },
+    {
+      "rank": 6,
+      "id": "qwen",
+      "name": "Qwen",
+      "mascotId": "qwen",
+      "kind": "model",
+      "scorePct": 56
+    },
+    {
+      "rank": 8,
+      "id": "grok",
+      "name": "Grok",
+      "mascotId": "grok",
+      "kind": "model",
+      "scorePct": 50
+    }
+  ],
+  "unranked": [
+    {
+      "id": "bielik",
+      "name": "Bielik",
+      "mascotId": "bielik",
+      "kind": "model",
+      "reason": "no_picks",
+      "rank": null,
+      "scorePct": null
+    }
+  ]
+}

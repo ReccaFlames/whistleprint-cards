@@ -1,0 +1,68 @@
+{
+  "scope": "Season summary screenshot for editorial checking only. Excluded from the weekly renderer and publisher.",
+  "rows": [
+    {
+      "name": "Karol",
+      "id": "karol",
+      "placeShown": 1,
+      "picks": 105,
+      "correct": 68,
+      "seasonPct": 65,
+      "lastColumnPct": 75
+    },
+    {
+      "name": "Sakana",
+      "id": "sakana",
+      "placeShown": 3,
+      "picks": 18,
+      "correct": 11,
+      "seasonPct": 61,
+      "lastColumnPct": 60
+    },
+    {
+      "name": "ChatGPT Astra Max",
+      "id": "chatgpt",
+      "placeShown": 4,
+      "picks": 38,
+      "correct": 23,
+      "seasonPct": 61,
+      "lastColumnPct": 67
+    },
+    {
+      "name": "DeepSeek",
+      "id": "deepseek",
+      "placeShown": 6,
+      "picks": 96,
+      "correct": 57,
+      "seasonPct": 59,
+      "lastColumnPct": 100
+    },
+    {
+      "name": "Gemini",
+      "id": "gemini",
+      "placeShown": 7,
+      "picks": 116,
+      "correct": 65,
+      "seasonPct": 56,
+      "lastColumnPct": 100
+    },
+    {
+      "name": "Grok",
+      "id": "grok",
+      "placeShown": null,
+      "picks": 57,
+      "correct": 19,
+      "seasonPct": 33,
+      "lastColumnPct": 0
+    },
+    {
+      "name": "Bielik",
+      "id": "bielik",
+      "placeShown": null,
+      "picks": 121,
+      "correct": 49,
+      "seasonPct": 40,
+      "lastColumnPct": 100
+    }
+  ]
+}

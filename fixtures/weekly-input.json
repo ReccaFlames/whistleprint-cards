@@ -1,0 +1,55 @@
+{
+  "source": "weekly score matrix, visible columns from left to right",
+  "unit": "percentage_points",
+  "season": "2026/27",
+  "competition": "Premier League",
+  "columns": [
+    "bielik",
+    "chatgpt_sol",
+    "chatgpt_astra_a",
+    "chatgpt_astra_b",
+    "deepseek",
+    "gemini",
+    "grok",
+    "karol_ai",
+    "kimi",
+    "mistral",
+    "qwen",
+    "sakana"
+  ],
+  "rows": {
+    "14": [
+      40,
+      null,
+      60,
+      60,
+      40,
+      43,
+      38,
+      60,
+      null,
+      63,
+      25,
+      63
+    ],
+    "15": [
+      null,
+      null,
+      75,
+      75,
+      100,
+      63,
+      50,
+      75,
+      null,
+      56,
+      56,
+      60
+    ]
+  },
+  "notes": [
+    "Local slot IDs describe this screenshot only. Live column IDs and headers still need explicit mapping.",
+    "A blank cell is null. Bielik had no picks in week 15 according to the author. Kimi has no recorded week 15 value.",
+    "Scores reflect the displayed whole percentages. Neither pick counts nor unrounded hit rates are visible in this matrix."
+  ]
+}

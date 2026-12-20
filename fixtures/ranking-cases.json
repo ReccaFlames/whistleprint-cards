@@ -1,0 +1,169 @@
+[
+  {
+    "case": "Week 15",
+    "source": "weekly-input.json",
+    "round": 15,
+    "expectedIds": [
+      "deepseek",
+      "karol",
+      "chatgpt",
+      "gemini",
+      "sakana",
+      "mistral",
+      "qwen",
+      "grok"
+    ],
+    "ranks": [
+      1,
+      2,
+      2,
+      4,
+      5,
+      6,
+      6,
+      8
+    ],
+    "unranked": [
+      "bielik"
+    ],
+    "omitted": [
+      "kimi"
+    ],
+    "expectedVisualPlaces": [
+      2,
+      1,
+      2
+    ]
+  },
+  {
+    "case": "Tied first",
+    "scorePct": [
+      90,
+      90,
+      75,
+      72
+    ],
+    "ranks": [
+      1,
+      1,
+      3,
+      4
+    ]
+  },
+  {
+    "case": "Two bronze recipients",
+    "scorePct": [
+      99,
+      90,
+      85,
+      85,
+      75
+    ],
+    "ranks": [
+      1,
+      2,
+      3,
+      3,
+      5
+    ],
+    "show": "medal_list"
+  },
+  {
+    "case": "Zero is a score",
+    "scorePct": [
+      80,
+      56,
+      0
+    ],
+    "ranks": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "case": "No settled entries",
+    "scorePct": [],
+    "ranks": [],
+    "show": "Brak wyników w tej kolejce"
+  },
+  {
+    "case": "Same current version twice",
+    "chatgpt_astra_a": 75,
+    "chatgpt_astra_b": 75,
+    "expected": "one_chatgpt_75"
+  },
+  {
+    "case": "Astra columns disagree",
+    "chatgpt_astra_a": 75,
+    "chatgpt_astra_b": 62,
+    "expected": "block_and_review"
+  },
+  {
+    "case": "One populated slot",
+    "chatgpt_astra_a": null,
+    "chatgpt_astra_b": 75,
+    "expected": "one_chatgpt_75"
+  },
+  {
+    "case": "Historical SOL",
+    "active": "SOL",
+    "chatgpt_sol": 67,
+    "chatgpt_astra_a": null,
+    "chatgpt_astra_b": null,
+    "expected": "one_chatgpt_sol_67"
+  },
+  {
+    "case": "Version ambiguity",
+    "chatgpt_sol": 75,
+    "chatgpt_astra_a": 75,
+    "active": null,
+    "expected": "block_and_review"
+  },
+  {
+    "case": "Two score units",
+    "fraction": 0.75,
+    "percentagePoints": 75,
+    "expectedScorePct": 75
+  },
+  {
+    "case": "Same display score at different precision",
+    "rawPairs": [
+      [
+        9,
+        16
+      ],
+      [
+        5,
+        9
+      ]
+    ],
+    "shown": [
+      56,
+      56
+    ],
+    "ifExactRanks": [
+      1,
+      2
+    ],
+    "ifWholePercentRanks": [
+      1,
+      1
+    ]
+  },
+  {
+    "case": "Unknown mascot",
+    "mascotId": "newcomer",
+    "expectedAsset": "default.svg"
+  },
+  {
+    "case": "Pending score",
+    "pending": true,
+    "expected": "block_and_review"
+  },
+  {
+    "case": "Missing value and no explanation",
+    "scorePct": null,
+    "expected": "review_participation"
+  }
+]
