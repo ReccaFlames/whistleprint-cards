@@ -14,10 +14,10 @@ Serve the independent viewer at `cards.whistleprint.dev` on the homelab only aft
 
 | Audience | Reader data flow |
 | --- | --- |
-| Public | Not enabled for this delivery. Do not mount approved snapshots as static files. |
-| Restricted | Serve `/api/cards/{id}` on the same origin. Require fresh server-verified Telegram identity and current group membership on every read. No public JSON fallback or shared caching of private responses. Editorial routes use a separate owner-ID allowlist. |
+| Public | Serve `/published/{id}.json` on the same origin. It returns only the current approved snapshot and requires no Telegram identity. Approved cards are public resources, not secret links; IDs are predictable. |
+| Restricted | Serve `/api/cards/{id}` on the same origin. Require fresh server-verified Telegram identity and current group membership on every read. No public JSON fallback or shared caching. |
 
-Treat any public URL as discoverable. Agree the mode before releasing real data. The local MVP can run entirely from a fixture. A private implementation needs a small protected data service.
+`CARDS_CARD_ACCESS_MODE` selects the server route and must match `VITE_CARD_ACCESS_MODE` in the viewer build. In either mode, editorial routes use a separate owner-ID allowlist; the public reader cannot access drafts or change publication. Treat public editions as discoverable. The local MVP can run entirely from a fixture.
 
 ## Integration boundaries
 

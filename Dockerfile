@@ -6,7 +6,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-ENV VITE_CARD_ACCESS_MODE=restricted
+ARG VITE_CARD_ACCESS_MODE=restricted
+ENV VITE_CARD_ACCESS_MODE=$VITE_CARD_ACCESS_MODE
 RUN npm run lint && npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine

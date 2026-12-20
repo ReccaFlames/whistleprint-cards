@@ -1,7 +1,12 @@
 import { createCardAccess, createCardAccessHandler } from './card-access.ts'
+import {
+  createCardReaderRouter,
+  resolveCardReaderMode,
+} from './card-reader-router.ts'
 import { createEditorialHandler } from './editorial-access.ts'
 import { createFileEditionStore } from './editorial-store.ts'
 import { createCardAccessServer } from './http-server.ts'
+import { createPublishedCardHandler } from './published-card.ts'
 import { EditorialApprovalWorkflow } from '../tools/editorial-approval.ts'
 import {
   createTelegramInitDataVerifier,
@@ -27,7 +32,7 @@ function positiveInteger(name: string, value: string): number {
 }
 
 const botToken = requiredEnvironmentVariable('TELEGRAM_BOT_TOKEN')
-const groupId = requiredEnvironmentVariable('TELEGRAM_GROUP_ID')
+const readerMode = resolveCardReaderMode(process.env.CARDS_CARD_ACCESS_MODE)
 const ownerId = requiredEnvironmentVariable('TELEGRAM_OWNER_ID')
 const dataDirectory = requiredEnvironmentVariable('CARDS_DATA_DIR')
 const shareUrlTemplate = requiredEnvironmentVariable(
@@ -47,17 +52,35 @@ const verifyInitData = createTelegramInitDataVerifier({
   maxAgeSeconds,
 })
 const editionStore = createFileEditionStore(dataDirectory)
-const access = createCardAccess({
-  verifyInitData,
-  getGroupMembership: createTelegramMembershipAdapter({
-    botToken,
-    groupId,
-  }),
-  readCurrentApprovedCard: async (cardId) => editionStore.read(cardId),
-  reportOperationalFailure: (operation) => {
-    console.error(`Card access operation failed: ${operation}`)
-  },
-})
+const readCurrentApprovedCard = async (cardId: string) =>
+  editionStore.read(cardId)
+const cardReader =
+  readerMode === 'public'
+    ? createCardReaderRouter(
+        'public',
+        createPublishedCardHandler({
+          readCurrentApprovedCard,
+          reportOperationalFailure: (operation) => {
+            console.error(`Published card operation failed: ${operation}`)
+          },
+        }),
+      )
+    : createCardReaderRouter(
+        'restricted',
+        createCardAccessHandler(
+          createCardAccess({
+            verifyInitData,
+            getGroupMembership: createTelegramMembershipAdapter({
+              botToken,
+              groupId: requiredEnvironmentVariable('TELEGRAM_GROUP_ID'),
+            }),
+            readCurrentApprovedCard,
+            reportOperationalFailure: (operation) => {
+              console.error(`Card access operation failed: ${operation}`)
+            },
+          }),
+        ),
+      )
 const editorial = createEditorialHandler({
   verifyInitData,
   ownerId,
@@ -66,13 +89,12 @@ const editorial = createEditorialHandler({
     console.error(`Editorial operation failed: ${operation}`)
   },
 })
-const cardHandler = createCardAccessHandler(access)
 const server = createCardAccessServer(
   async (request) => {
     if (new URL(request.url).pathname.startsWith('/api/editorial/')) {
       return editorial(request)
     }
-    return cardHandler(request)
+    return cardReader(request)
   },
   () => console.error('Card HTTP handler failed.'),
 )
