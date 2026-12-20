@@ -29,6 +29,8 @@ Production builds must set `VITE_CARD_ACCESS_MODE` to `public` or `restricted`. 
 
 The membership adapter calls [`getChatMember`](https://core.telegram.org/bots/api/methods/getchatmember) for the configured group on each read and does not cache membership. Telegram only guarantees this method for other users when the bot is an administrator in that chat. Keep the bot token and group ID in server-only configuration, never in `VITE_*` variables or the client build. Bot API, timeout, and malformed-response errors fail closed.
 
+Start the API-only server with `npm run start:server`. It requires `TELEGRAM_BOT_TOKEN`, `TELEGRAM_GROUP_ID`, `TELEGRAM_INIT_DATA_MAX_AGE_SECONDS`, and `CARDS_APPROVED_DIR`; `CARDS_SERVER_HOST` defaults to `127.0.0.1` and `CARDS_SERVER_PORT` to `3000`. The approved directory must already exist and must be outside the Vite `public/` and `dist/` paths. It contains only current approved snapshots named `{cardId}.json`. This server handles the API only and does not serve the viewer or static files.
+
 [Direct links](https://core.telegram.org/bots/webapps#direct-link-mini-apps) · [SDK fields and events](https://core.telegram.org/bots/webapps#initializing-mini-apps) · [Validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
 
 The included icon and banner are source designs for the owner. This package registers no bot and sends no messages.
