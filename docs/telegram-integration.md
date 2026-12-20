@@ -23,6 +23,12 @@ A chat link opens the Mini App. The two sides rotate inside the viewer. Keep the
 
 Production builds must set `VITE_CARD_ACCESS_MODE` to `public` or `restricted`. Public mode reads only `/published/{cardId}.json`; restricted mode reads only `/api/cards/{cardId}` and sends Telegram `initData` for server verification. An unset or unsupported mode fails closed. A failed or unauthorized restricted request never retries through the public path. Development mode reads only the checked-in matchweek 15 fixture.
 
+## Server-side verification
+
+`server/telegram-adapters.ts` verifies the raw `initData` query using Telegram's bot-token HMAC procedure and checks the signed `auth_date`. Its `maxAgeSeconds` is required configuration; choose it when composing the server rather than relying on a hidden default. Invalid signatures, duplicate fields, stale timestamps, or missing/unsafe user IDs are rejected.
+
+The membership adapter calls [`getChatMember`](https://core.telegram.org/bots/api/methods/getchatmember) for the configured group on each read and does not cache membership. Telegram only guarantees this method for other users when the bot is an administrator in that chat. Keep the bot token and group ID in server-only configuration, never in `VITE_*` variables or the client build. Bot API, timeout, and malformed-response errors fail closed.
+
 [Direct links](https://core.telegram.org/bots/webapps#direct-link-mini-apps) · [SDK fields and events](https://core.telegram.org/bots/webapps#initializing-mini-apps) · [Validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
 
 The included icon and banner are source designs for the owner. This package registers no bot and sends no messages.
