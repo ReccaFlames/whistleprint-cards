@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "simulate:approval": "node --experimental-strip-types scripts/simulate-editorial-approval.mjs",
     "prepare:weekly-fixture": "node --experimental-strip-types scripts/prepare-weekly-fixture.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
